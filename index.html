@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Maestro: Autómatas y Lógica</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #d1d8e0; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .quiz-card { background: white; width: 90%; max-width: 600px; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center; }
+        .progress { font-size: 0.9em; color: #7f8c8d; margin-bottom: 10px; }
+        h2 { color: var(--dark); margin-bottom: 20px; font-size: 1.4em; }
+        .options-grid { display: grid; gap: 10px; margin-bottom: 20px; }
+        .option-btn { background: var(--light); border: 2px solid #bdc3c7; padding: 15px; border-radius: 8px; cursor: pointer; transition: 0.3s; font-size: 1em; color: var(--dark); }
+        .option-btn:hover { background: #dfe6e9; border-color: var(--primary); }
+        .option-btn.correct { background: var(--success); color: white; border-color: var(--success); }
+        .option-btn.wrong { background: var(--error); color: white; border-color: var(--error); }
+        #feedback { font-weight: bold; margin-bottom: 15px; height: 24px; }
+        .next-btn { background: var(--dark); color: white; border: none; padding: 12px 25px; border-radius: 5px; cursor: pointer; display: none; margin: 0 auto; }
+        .result-screen { display: none; }
+        .score-circle { font-size: 3em; color: var(--primary); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-card" id="quiz-box">
+    <div id="game-layer">
+        <div class="progress">Pregunta <span id="current-idx">1</span> de 50</div>
+        <h2 id="question-text">Cargando pregunta...</h2>
+        <div id="feedback"></div>
+        <div class="options-grid" id="options-container"></div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">Siguiente Pregunta →</button>
+    </div>
+
+    <div class="result-screen" id="result-layer">
+        <h1>¡Quiz Finalizado!</h1>
+        <div class="score-circle" id="final-score">0/50</div>
+        <p id="performance-msg"></p>
+        <button class="next-btn" style="display:block" onclick="resetQuiz()">Reintentar Quiz</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // I. ALFABETOS Y CADENAS
+        { q: "¿Cuál es la definición formal de un Alfabeto (Σ)?", o: ["Conjunto infinito de símbolos", "Conjunto finito y no vacío de elementos", "Cualquier sucesión de elementos", "El conjunto de todas las cadenas"], a: 1 },
+        { q: "¿Diferencia entre lenguaje vacío (∅) y el que tiene la cadena vacía ({ε})?", o: ["Son lo mismo", "∅ no tiene cadenas; {ε} tiene una cadena de longitud 0", "∅ es para alfabetos solamente", "{ε} es un conjunto infinito"], a: 1 },
+        { q: "Si w = 'abc', ¿cuál es su inversa (w^R)?", o: ["abc", "cba", "ε", "aaa"], a: 1 },
+        { q: "Un prefijo propio de una cadena u es:", o: ["Una cadena v = u", "v es inicio de u y v ≠ u", "El último símbolo de u", "Una cadena fuera del alfabeto"], a: 1 },
+        { q: "¿Cómo se calcula la longitud de la concatenación |uv|?", o: ["|u| * |v|", "|u| - |v|", "|u| + |v|", "Es igual a |u|"], a: 2 },
+        { q: "¿Qué representa Σ*?", o: ["El lenguaje vacío", "Universo de todas las cadenas posibles", "Cadenas con el símbolo *", "Un alfabeto de un solo elemento"], a: 1 },
+        { q: "Si Σ = {0, 1}, ¿la cadena ε pertenece a Σ*?", o: ["No, ε no es número", "Sí, siempre pertenece al universo de cadenas", "Solo si el alfabeto es infinito", "Solo si se indica en el conjunto"], a: 1 },
+        { q: "¿Qué es una subcadena de u?", o: ["Cadena w tal que u = xwy", "Solo los primeros dos símbolos", "Cadena más larga que u", "Un error de entrada"], a: 0 },
+        { q: "¿Cuál es la longitud de la cadena vacía (|ε|)?", o: ["1", "-1", "0", "Indefinida"], a: 2 },
+        { q: "¿Qué significa que un alfabeto sea 'no vacío'?", o: ["Debe tener al menos un símbolo", "Debe contener a ε", "No puede ser finito", "Cadenas deben ser largas"], a: 0 },
+        { q: "La potencia w^n representa:", o: ["Longitud multiplicada por n", "Repetición de w, n veces", "Logaritmo de la cadena", "Inversa n veces"], a: 1 },
+        { q: "Un sufijo propio de u es:", o: ["v es el final de u y v ≠ u", "El primer símbolo de u", "La cadena completa u", "Cadena que empieza con ε"], a: 0 },
+        { q: "Si A = {a} y B = {1, 2}, ¿concatenación AB?", o: ["{a, 1, 2}", "{a1, a2}", "{1a, 2a}", "{a, 12}"], a: 1 },
+        { q: "¿Propiedad de concatenación con {ε}?", o: ["Convierte el lenguaje en vacío", "Es el elemento neutro: A{ε} = A", "Duplica la longitud", "Solo para lenguajes regulares"], a: 1 },
+        { q: "¿Qué resulta de A concatenado con vacío (A∅)?", o: ["A", "{ε}", "∅", "Σ*"], a: 2 },
+        // II. CONJUNTOS Y LÓGICA
+        { q: "La unión A ∪ B se define como cadenas que:", o: ["Están en A y en B", "Están en A o en B", "Están en A pero no en B", "No están en ninguno"], a: 1 },
+        { q: "Intersección A ∩ B contiene cadenas que:", o: ["Están en A o en B", "Están únicamente en A", "Pertenecen a ambos (A y B)", "Son inversas"], a: 2 },
+        { q: "El complemento Ā es:", o: ["Σ* - A", "A - Σ*", "∅ - A", "A ∪ Σ*"], a: 0 },
+        { q: "La diferencia A - B es:", o: ["Cadenas en B no en A", "Cadenas en A no en B", "Cadenas sobrantes", "Unión sin intersección"], a: 1 },
+        { q: "Propiedad distributiva A(B ∪ C) es:", o: ["AB ∪ C", "AB ∪ AC", "ABC", "A ∪ BC"], a: 1 },
+        { q: "Relación de equivalencia debe ser:", o: ["Tautológica y contradictoria", "Reflexiva, simétrica y transitiva", "Simétrica y finita", "Determinista"], a: 1 },
+        { q: "Una Tautología es:", o: ["Siempre falsa", "A veces verdadera", "Siempre verdadera", "Sin solución"], a: 2 },
+        { q: "Una Contradicción es:", o: ["Siempre falsa", "Siempre verdadera", "Depende de p", "Relación de equivalencia"], a: 0 },
+        { q: "Una Contingencia es:", o: ["Siempre verdadera", "Siempre falsa", "Ni siempre verdadera ni siempre falsa", "Valores nulos"], a: 2 },
+        { q: "De Morgan: ¬(p ∧ q) es igual a:", o: ["¬p ∧ ¬q", "¬p ∨ ¬q", "p ∨ q", "¬p → ¬q"], a: 1 },
+        { q: "De Morgan: ¬(p ∨ q) es igual a:", o: ["¬p ∧ ¬q", "¬p ∨ ¬q", "p ∧ q", "¬(¬p)"], a: 0 },
+        { q: "p → q es FALSO solo cuando:", o: ["F → V", "V → F", "F → F", "V → V"], a: 1 },
+        { q: "p ↔ q es VERDADERO si:", o: ["Valores diferentes", "Valores iguales (VV o FF)", "Primero es V", "No hay tautología"], a: 1 },
+        { q: "La disyunción (p ∨ q) es FALSA si:", o: ["p es V", "q es V", "Ambos son F", "Uno es V y otro F"], a: 2 },
+        { q: "La conjunción (p ∧ q) es VERDADERA si:", o: ["Uno es V", "Ambos son V", "Ambos son F", "p es V y q es F"], a: 1 },
+        // III. LENGUAJES REGULARES
+        { q: "¿Lenguajes básicos para regulares?", o: ["Σ, Σ*, ∅", "∅, {ε}, {a}", "{0, 1}, {abc}", "Tautología y Contradicción"], a: 1 },
+        { q: "¿Operaciones que definen lenguaje regular?", o: ["Suma, resta", "Unión, concatenación y cerradura", "Solo unión", "Inversa y trasposición"], a: 1 },
+        { q: "Una Expresión Regular es:", o: ["Frase natural", "Especificación de lenguaje regular", "Conjunto infinito estados", "Tabla de verdad"], a: 1 },
+        { q: "Orden de precedencia correcto:", o: ["Unión, Concatenación, Cerradura", "Cerradura, Concatenación, Unión", "Concatenación, Unión, Cerradura", "Igual prioridad"], a: 1 },
+        { q: "Si A es regular, A* es:", o: ["No regular", "Siempre regular", "Solo si A es finito", "Vacío"], a: 1 },
+        { q: "Cerradura de Kleene (*) representa:", o: ["0 o más repeticiones", "Exactamente 1", "Solo cadena vacía", "Eliminación"], a: 0 },
+        { q: "Símbolo ∪ en expresiones regulares:", o: ["Deben cumplirse ambos (Y)", "Opción entre dos caminos (O)", "Pegar cadenas", "Final de expresión"], a: 1 },
+        { q: "Un sublenguaje ocurre si:", o: ["Cadenas de A están en B", "A tiene más que B", "A es inversa de B", "Sin relación"], a: 0 },
+        // IV. AUTÓMATAS
+        { q: "Un Autómata Finito es:", o: ["Calculadora", "Máquina que valida pertenencia a lenguaje", "Reglas ortográficas", "Software diseño"], a: 1 },
+        { q: "El lenguaje L(M) es:", o: ["Conjunto estados", "Cadenas aceptadas por M", "Alfabeto entrada", "Transiciones fallo"], a: 1 },
+        { q: "Configuraciones representan:", o: ["Color autómata", "Estado y cinta en momentos sucesivos", "Nombres nodos", "Estados finales"], a: 1 },
+        { q: "Siguiente configuración determinada por:", o: ["Estado final", "Estado actual y símbolo entrada", "RAM", "Longitud alfabeto"], a: 1 },
+        { q: "Diferencia AFD vs AFN:", o: ["AFD rápido", "AFD 1 transición/símbolo; AFN 0,1 o más", "AFN sin estados finales", "AFD sin alfabeto"], a: 1 },
+        { q: "Autómata es Determinista si:", o: ["Varios caminos", "1 transición única por símbolo/estado", "Termina en inicio", "No acepta ε"], a: 1 },
+        { q: "En un AFD, para cada símbolo:", o: ["Puede no haber transiciones", "Exactamente 1 transición", "Al menos 10", "Solo al final"], a: 1 },
+        { q: "ε-transiciones se caracterizan por:", o: ["Consumir 2 símbolos", "No consumir símbolos de entrada", "Obligatorias en AFD", "Reiniciar"], a: 1 },
+        { q: "Símbolo ⊢* indica:", o: ["1 paso", "0 o más pasos", "Pasos infinitos", "Error"], a: 1 },
+        { q: "En M = (Q, Σ, s, F, Δ), Δ es:", o: ["Estado inicial", "Estados finales", "Función/Relación transición", "Alfabeto"], a: 2 },
+        { q: "Relación AFN y AFD:", o: ["AFN más potente", "Cada AFN tiene un AFD equivalente", "No convertibles", "AFD subclase sin uso"], a: 1 },
+        { q: "Conjunto F representa:", o: ["Estado falla", "Estados de aceptación/finales", "Funciones", "Alfabeto salida"], a: 1 }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+    let answered = false;
+
+    function loadQuestion() {
+        answered = false;
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('feedback').innerText = '';
+        const q = questions[currentQ];
+        document.getElementById('current-idx').innerText = currentQ + 1;
+        document.getElementById('question-text').innerText = q.q;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        q.o.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(idx, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, btn) {
+        if(answered) return;
+        answered = true;
+        const correct = questions[currentQ].a;
+        const feedback = document.getElementById('feedback');
+        
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons[correct].classList.add('correct');
+
+        if(selected === correct) {
+            score++;
+            feedback.innerText = "¡CORRECTO!";
+            feedback.style.color = "var(--success)";
+        } else {
+            btn.classList.add('wrong');
+            feedback.innerText = "INCORRECTO";
+            feedback.style.color = "var(--error)";
+        }
+        
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if(currentQ < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('game-layer').style.display = 'none';
+        const layer = document.getElementById('result-layer');
+        layer.style.display = 'block';
+        document.getElementById('final-score').innerText = `${score} / ${questions.length}`;
+        
+        let msg = "";
+        const perc = (score / questions.length) * 100;
+        if(perc === 100) msg = "¡Maestro de Autómatas! Dominio total.";
+        else if(perc >= 80) msg = "¡Excelente trabajo! Casi perfecto.";
+        else if(perc >= 60) msg = "Buen progreso, sigue estudiando.";
+        else msg = "Necesitas repasar más tus notas de la pizarra.";
+        
+        document.getElementById('performance-msg').innerText = msg;
+    }
+
+    function resetQuiz() {
+        currentQ = 0;
+        score = 0;
+        document.getElementById('game-layer').style.display = 'block';
+        document.getElementById('result-layer').style.display = 'none';
+        loadQuestion();
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
